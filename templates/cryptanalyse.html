@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cryptanalyse</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <a class="back" href="/">← Retour</a>
+    <h1>Cryptanalyse (simple)</h1>
+    
+
+    <form method="post" class="form">
+      <label>Type d'analyse</label>
+      <select name="analysis_type">
+        <optgroup label="César">
+          <option value="cesar_bruteforce" {% if request.form.get('analysis_type','cesar_bruteforce')=='cesar_bruteforce' %}selected{% endif %}>Brute force (0..25)</option>
+        
+        </optgroup>
+
+        <optgroup label="Affine (mod 26)">
+          <option value="affine_freq" {% if request.form.get('analysis_type')=='affine_freq' %}selected{% endif %}>Analyse fréquentielle </option>
+        </optgroup>
+
+       
+      </select>
+
+      <label>Texte chiffré / texte à analyser</label>
+      <textarea name="text" rows="6" placeholder="Colle ici le message chiffré...">{{ request.form.get('text','') }}</textarea>
+<div class="row">
+        <button type="submit">Lancer</button>
+      </div>
+    </form>
+
+    {% if error %}
+      <div class="error">Erreur: {{error}}</div>
+    {% endif %}
+
+    {% if result %}
+      <h2>Résultat</h2>
+
+      {% if result.type == 'cesar_bruteforce' %}
+        <p class="muted">Astuce: cherche la ligne qui donne une phrase lisible.</p>
+        <table style="width:100%; border-collapse: collapse;">
+          <tr>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">Clé</th>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">Texte déchiffré</th>
+          </tr>
+          {% for row in result.rows %}
+            <tr>
+              <td style="padding:8px; border-bottom:1px solid #1c2548;">{{row.key}}</td>
+              <td style="padding:8px; border-bottom:1px solid #1c2548; white-space: pre-wrap;">{{row.plaintext}}</td>
+            </tr>
+          {% endfor %}
+        </table>
+
+      
+      {% elif result.type == 'cesar_freq' %}
+        <p class="muted">Heuristique: on suppose que la lettre la plus fréquente correspond à 'e'.</p>
+        <table style="width:100%; border-collapse: collapse;">
+          <tr>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">Clé (décalage)</th>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">Texte déchiffré</th>
+          </tr>
+          {% for row in result.rows %}
+            <tr>
+              <td style="padding:8px; border-bottom:1px solid #1c2548;">{{row.key}}</td>
+              <td style="padding:8px; border-bottom:1px solid #1c2548; white-space: pre-wrap;">{{row.plaintext}}</td>
+            </tr>
+          {% endfor %}
+        </table>
+
+
+      {% elif result.type == 'affine_freq' %}
+        <p class="muted">Heuristique: on utilise les 2 lettres les plus fréquentes et on teste des correspondances (e,t,a,o,i,n).</p>
+        <table style="width:100%; border-collapse: collapse;">
+          <tr>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">a</th>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">b</th>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">Texte déchiffré</th>
+          </tr>
+          {% for row in result.rows %}
+            <tr>
+              <td style="padding:8px; border-bottom:1px solid #1c2548;">{{row.a}}</td>
+              <td style="padding:8px; border-bottom:1px solid #1c2548;">{{row.b}}</td>
+              <td style="padding:8px; border-bottom:1px solid #1c2548; white-space: pre-wrap;">{{row.plaintext}}</td>
+            </tr>
+          {% endfor %}
+        </table>
+
+{% elif result.type == 'frequency' %}
+        <p class="muted">Total lettres analysées: {{result.total}} (on ignore espaces / chiffres / ponctuation)</p>
+        <table style="width:100%; border-collapse: collapse;">
+          <tr>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">Lettre</th>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">Count</th>
+            <th style="text-align:left; padding:8px; border-bottom:1px solid #26305a;">%</th>
+          </tr>
+          {% for row in result.rows %}
+            <tr>
+              <td style="padding:8px; border-bottom:1px solid #1c2548;">{{row.letter}}</td>
+              <td style="padding:8px; border-bottom:1px solid #1c2548;">{{row.count}}</td>
+              <td style="padding:8px; border-bottom:1px solid #1c2548;">{{row.pct}}</td>
+            </tr>
+          {% endfor %}
+        </table>
+      {% endif %}
+    {% endif %}
+  </div>
+</body>
+</html>
